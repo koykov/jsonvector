@@ -154,7 +154,7 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		if src[offset] == '}' {
 			// Edge case: empty object.
 			offset++
-			break
+			return offset, nil
 		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
@@ -176,6 +176,9 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		child.Key().SetLen(e - offset)
 		child.Key().SetBit(flagEscape, true)
 		offset = e + 1
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
+		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
@@ -184,6 +187,9 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 			offset++
 		} else {
 			return offset, vector.ErrUnexpId
+		}
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
 		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
@@ -195,13 +201,16 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		}
 		// Return updated node to the vector.
 		vec.ReleaseNode(i, child)
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
+		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
 		if src[offset] == '}' {
 			// End of the object caught.
 			offset++
-			break
+			return offset, nil
 		}
 		if src[offset] == ',' {
 			// Object elements separator caught.
@@ -209,11 +218,14 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		} else {
 			return offset, vector.ErrUnexpId
 		}
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
+		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
 	}
-	return offset, err
+	return offset, vector.ErrUnexpEOF
 }
 
 // Array parsing helper.
@@ -231,7 +243,7 @@ func (vec *Vector) parseArray(depth, offset int, node *vector.Node) (int, error)
 		if src[offset] == ']' {
 			// Edge case: empty array.
 			offset++
-			break
+			return offset, nil
 		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
@@ -239,7 +251,7 @@ func (vec *Vector) parseArray(depth, offset int, node *vector.Node) (int, error)
 		if src[offset] == ']' {
 			// Edge case: empty array.
 			offset++
-			break
+			return offset, nil
 		}
 		// Acquire new node.
 		child, i := vec.AcquireChildWithType(node, depth, vector.TypeUnknown)
@@ -249,13 +261,16 @@ func (vec *Vector) parseArray(depth, offset int, node *vector.Node) (int, error)
 		}
 		// Return updated node to the vector.
 		vec.ReleaseNode(i, child)
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
+		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
 		if src[offset] == ']' {
 			// End of the array caught.
 			offset++
-			break
+			return offset, nil
 		}
 		if src[offset] == ',' {
 			// Array elements separator caught.
@@ -263,11 +278,14 @@ func (vec *Vector) parseArray(depth, offset int, node *vector.Node) (int, error)
 		} else {
 			return offset, vector.ErrUnexpId
 		}
+		if offset == n {
+			return offset, vector.ErrUnexpEOF
+		}
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
 	}
-	return offset, nil
+	return offset, vector.ErrUnexpEOF
 }
 
 func (vec *Vector) parseKey(src []byte, offset int) int {
