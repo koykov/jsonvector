@@ -38,12 +38,17 @@ func (vec *Vector) parse(s []byte, copy bool) (err error) {
 			break
 		}
 
+		start := offset
+
 		// Acquire root node.
 		root, i := vec.AcquireNode(0)
 
 		// Parse source data.
 		if offset, err = vec.parseGeneric(0, offset, root); err != nil {
 			vec.SetErrOffset(offset)
+			if vec.RootLen() > 1 {
+				return vector.NewMultirootError(vec.RootLen()-1, start, offset, err)
+			}
 			return err
 		}
 		// Update root node in vector.

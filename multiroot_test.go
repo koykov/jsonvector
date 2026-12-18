@@ -2,6 +2,7 @@ package jsonvector
 
 import (
 	"bytes"
+	"fmt"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -87,6 +88,35 @@ func TestMultiroot(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestMultirootBrokenTail(t *testing.T) {
+	const count = 1000
+	var buf bytes.Buffer
+	for i := 0; i < count; i++ {
+		buf.WriteString(fmt.Sprintf("{\"id\":%d}\n", i))
+	}
+	start := buf.Len()
+	buf.WriteString(`{"id":`)
+
+	vec := NewVector()
+	err := vec.Parse(buf.Bytes())
+	require.ErrorIs(t, err, vector.ErrUnexpEOF)
+	assert.Equal(t, buf.Len(), vec.ErrorOffset())
+
+	var me vector.MultirootError
+	require.ErrorAs(t, err, &me)
+	assert.Equal(t, count, me.RootIndex())
+	assert.Equal(t, start, me.StartOffset())
+	assert.Equal(t, buf.Len(), me.ErrorOffset())
+
+	first, err := vec.RootByIndex(0).DotInt("id")
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), first)
+
+	last, err := vec.RootByIndex(count - 1).DotInt("id")
+	require.NoError(t, err)
+	assert.Equal(t, int64(count-1), last)
 }
 
 func BenchmarkMultiroot(b *testing.B) {
