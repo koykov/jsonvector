@@ -164,6 +164,11 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		if offset, eof = skipfmt(src, offset); eof {
 			return offset, vector.ErrUnexpEOF
 		}
+		if src[offset] == '}' {
+			// Edge case: empty object.
+			offset++
+			return offset, nil
+		}
 		// Parse key.
 		if src[offset] != '"' {
 			// Key should be a string wrapped with double quotas.
@@ -174,7 +179,7 @@ func (vec *Vector) parseObject(depth, offset int, node *vector.Node) (int, error
 		child, i := vec.AcquireChildWithType(node, depth, vector.TypeUnknown)
 		// Fill up key's offset and length.
 		child.Key().TakeAddr(src).SetOffset(offset)
-		e := vec.parseKey(src, offset+1)
+		e := vec.parseKey(src, offset)
 		if e < 0 {
 			return n, vector.ErrUnexpEOS
 		}
@@ -296,8 +301,8 @@ func (vec *Vector) parseArray(depth, offset int, node *vector.Node) (int, error)
 func (vec *Vector) parseKey(src []byte, offset int) int {
 	n := len(src)
 	_ = src[n-1]
-	mn := imin(n, 8)
-	for i := offset; i < offset+mn; i++ {
+	mn := imin(n, offset+8)
+	for i := offset; i < mn; i++ {
 		if src[i] == '"' {
 			return i
 		}

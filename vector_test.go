@@ -137,12 +137,32 @@ func TestObject(t *testing.T) {
 		assertNode(t, vec, "b.d.1", 3.1415)
 		assertNode(t, vec, "b.d.2", 812.48927)
 	})
+	t.Run("objectEmpty", func(t *testing.T) {
+		vec = assertParse(t, vec, nil, 0)
+		assertType(t, vec, "", vector.TypeObject)
+		assertLen(t, vec, "", 0)
+	})
+	t.Run("objectEmptyKey", func(t *testing.T) {
+		vec = assertParse(t, vec, nil, 0)
+		assertType(t, vec, "", vector.TypeObject)
+		assertLen(t, vec, "", 2)
+		assert.Equal(t, "foo", vec.Root().Look("").String())
+		assertNode(t, vec, "a", "bar")
+	})
+	t.Run("objectKeyQuoted", func(t *testing.T) {
+		vec = assertParse(t, vec, nil, 0)
+		assertType(t, vec, "", vector.TypeObject)
+		assertLen(t, vec, "", 2)
+		assertNode(t, vec, `"key0"`, "foo")
+		assertNode(t, vec, `"`, "bar")
+	})
 }
 
 func TestError(t *testing.T) {
 	vec := NewVector()
 	t.Run("badToken", func(t *testing.T) { assertParse(t, vec, vector.ErrUnexpId, 0) })
 	t.Run("badUnclosedString", func(t *testing.T) { assertParse(t, vec, vector.ErrUnexpEOS, 24) })
+	t.Run("badUnclosedKey", func(t *testing.T) { assertParse(t, vec, vector.ErrUnexpEOS, 13) })
 	t.Run("badFloatSeparator", func(t *testing.T) { assertParse(t, vec, vector.ErrUnexpId, 1) })
 	t.Run("badUnparsedTail", func(t *testing.T) { assertParse(t, vec, vector.ErrUnexpId, 16) })
 }
